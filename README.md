@@ -1,256 +1,75 @@
-<div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&height=4&section=header"/>
-  <br/>
-  <h1>🍎 Newton's Apple</h1>
-  <h3>Interactive Physics Simulation Laboratory</h3>
-  <br/>
-  <p>
-    <a href="https://sudarshandev-llm.github.io/newton-simulation-appletheory/" target="_blank">
-      <img src="https://img.shields.io/badge/🚀-Live%20Demo-6C63FF?style=for-the-badge&logo=githubpages&logoColor=white"/>
-    </a>
-    <a href="#installation">
-      <img src="https://img.shields.io/badge/📦-Installation-28a745?style=for-the-badge"/>
-    </a>
-    <a href="https://github.com/sudarshandev-llm/newton-simulation-appletheory/issues">
-      <img src="https://img.shields.io/badge/🐛-Report%20Bug-d73a4a?style=for-the-badge"/>
-    </a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/last-commit/sudarshandev-llm/newton-simulation-appletheory?style=flat-square&color=6C63FF"/>
-    <img src="https://img.shields.io/github/repo-size/sudarshandev-llm/newton-simulation-appletheory?style=flat-square&color=6C63FF"/>
-    <img src="https://img.shields.io/github/languages/top/sudarshandev-llm/newton-simulation-appletheory?style=flat-square&color=6C63FF"/>
-    <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"/>
-    <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react"/>
-    <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite"/>
-    <img src="https://img.shields.io/badge/Matter.js-physics-FF6B6B?style=flat-square"/>
-  </p>
-  <br/>
-</div>
+# Newton's Apple — 2D Physics Simulation & Telemetry Lab
 
-## 📋 Overview
-
-**Newton's Apple** is an interactive physics simulation that lets you drop an apple under different gravitational conditions and observe real-time physics data. Built with React 18 and Matter.js, it provides an engaging way to learn about gravity, acceleration, force, and motion.
-
-**✨ Designed & developed by Team Alum / Alumni AI**
-
-### 🎯 Key Features
-
-| Feature | Description |
-|---------|-------------|
-| 🌍 **Multi-Planet Gravity** | Drop apples on Earth, Moon, Mars, or Jupiter — each with accurate gravity |
-| 📊 **Real-time Telemetry** | Watch velocity, acceleration, force & distance update every frame |
-| 🌀 **Wind Simulation** | Add horizontal wind force and see its effect on trajectory |
-| 🐌 **Slow Motion** | Slow down time to observe physics in detail |
-| 🎯 **Adjustable Drop Height** | Set initial height from 1m to 50m |
-| 🔄 **Air Resistance Toggle** | Compare ideal vs. real-world physics |
-| 🧪 **Quiz Mode** | Test your physics knowledge with interactive challenges |
-| 📐 **Formula Cards** | View the actual physics equations behind the simulation |
-| 🌓 **Dark/Light Theme** | Toggle between eye-friendly themes |
-| ✨ **Glassmorphism UI** | Modern, aesthetic interface with smooth animations |
+An interactive 2D rigid-body gravitational kinematics simulator built with React 18, Matter.js (`0.20.0`), and HTML5 Canvas 2D. It separates continuous physics integration and canvas drawing from React reconciliation via mutable `useRef` bridges, rendering live velocity, acceleration, force, and displacement telemetry across planetary gravity presets.
 
 ---
 
-## 🖼️ Screenshots
+## System Architecture
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><strong>Simulation View</strong></td>
-      <td align="center"><strong>Planet Selection</strong></td>
-    </tr>
-    <tr>
-      <td><img src="https://via.placeholder.com/400x250/1a1a2e/6C63FF?text=Simulation+Dashboard" alt="Simulation View" width="400"/></td>
-      <td><img src="https://via.placeholder.com/400x250/1a1a2e/6C63FF?text=Planet+Selector" alt="Planet Selection" width="400"/></td>
-    </tr>
-    <tr>
-      <td align="center"><strong>Data Dashboard</strong></td>
-      <td align="center"><strong>Quiz Mode</strong></td>
-    </tr>
-    <tr>
-      <td><img src="https://via.placeholder.com/400x250/1a1a2e/6C63FF?text=Data+Dashboard" alt="Data Dashboard" width="400"/></td>
-      <td><img src="https://via.placeholder.com/400x250/1a1a2e/6C63FF?text=Quiz+Mode" alt="Quiz Mode" width="400"/></td>
-    </tr>
-  </table>
-</div>
-
-> **Note:** Replace placeholder images with actual screenshots of the live app.
+```mermaid
+flowchart LR
+    UI[App.jsx Controls<br/>Planet g, Height, Wind, Drag, Slow-Mo] -->|propsRef Mutable Bridge| LOOP[requestAnimationFrame Render Loop]
+    UI -->|useImperativeHandle| CTRL[dropApple / resetSimulation]
+    CTRL --> ENGINE[Matter.Engine<br/>gravity.scale = 0.001]
+    LOOP --> ENGINE
+    ENGINE -->|collisionStart| IMPACT[Impact Particles + Web Audio Oscillator]
+    LOOP --> CANVAS[HTML5 Canvas 2D<br/>Sky, Tree Sway, Apple, Motion Trail]
+    LOOP -->|onPhysicsUpdate| DASH[DataDashboard + FormulaCards]
+```
 
 ---
 
-## 🚀 Live Demo
+## Physics & Mathematical Model
 
-Experience the simulation now:
-
-**👉 [Launch Newton's Apple](https://sudarshandev-llm.github.io/newton-simulation-appletheory/)**
+1. **Planetary Gravitational Presets (`src/utils/planets.js`)**:
+   - Four configurable environments drive `engine.gravity.y` (`scale: 0.001` in Matter.js):
+     - Moon: $g = 1.62\text{ m/s}^2$
+     - Mars: $g = 3.72\text{ m/s}^2$
+     - Earth: $g = 9.81\text{ m/s}^2$
+     - Jupiter: $g = 24.79\text{ m/s}^2$
+2. **Rigid-Body Integration & Forces (`src/components/SimulationCanvas.jsx`)**:
+   - The apple (`mass ≈ 0.2 kg` in telemetry, `density: 0.002`, `restitution: 0.3`) is initially pinned by a `Matter.Constraint` (`stiffness: 0.8`) and released on `dropApple()` or pointer drag-and-drop.
+   - Distance conversion uses a fixed screen scale of $100\text{ px} = 1\text{ m}$ relative to ground (`h - 30`).
+   - Horizontal wind force $w$ injects lateral impulse $F_x = 0.0005\,w$, and toggling air resistance applies linear Stokes-like damping:
+     $$\mathbf{F}_{\text{drag}} = -k\,\mathbf{v}, \quad k = 0.01$$
+3. **Analytical Reference Equations (`src/utils/physics.js`)**:
+   - Displays live numerical substitutions for $F = mg_{\text{eff}}$, $v = u + at$, and $s = ut + \frac{1}{2}at^2$, where analytical air resistance models exponential effective gravity convergence $g_{\text{eff}}(t) = g(1 - e^{-0.5t})$.
 
 ---
 
-## 📦 Installation
+## Benchmarks
 
-### Prerequisites
+| Metric | Value | Notes |
+| :--- | :--- | :--- |
+| Gravitational Environments | `4` presets (`1.62` to `24.79 m/s²`) | Verified in `planets.js` |
+| Normal Physics Timestep | `16.67 ms` (`60 Hz` target) | `Matter.Engine.update(engine, delta)` |
+| Sustained Render FPS / Frame Time | `[TODO: ADD VERIFIED METRIC]` | Profile via Chrome DevTools Performance tab |
+| Production Bundle Size (Gzipped) | `[TODO: ADD VERIFIED METRIC]` | Measure output of `npm run build` |
+| Lighthouse Performance Score | `[TODO: ADD VERIFIED METRIC]` | Measure on `sudarshandev-llm.github.io/newton-simulation-appletheory/` |
 
-- Node.js 18+ 
-- npm 9+ or pnpm/yarn
+---
 
-### Setup
+## Known Limitations & Failure Modes
+
+1. **Slow-Motion Timestep Inversion (`SimulationCanvas.jsx:210`)**: When `slowMotion` is enabled, `render()` passes `delta = 33.34` ms instead of `16.67` ms to `Matter.Engine.update(engine, delta)` while advancing `timeRef` by `0.008` s (`0.5×`). This causes Matter.js rigid-body motion to step at `2×` delta per frame rather than `0.5×` (`8.33` ms).
+2. **Detached Force-Application Loop (`SimulationCanvas.jsx:305-332`)**: Wind and drag `Matter.Body.applyForce()` calls run in a secondary `requestAnimationFrame` callback (`applyForces`) separate from the `render` loop, making net impulse sensitive to browser frame-timing jitter.
+3. **Linear vs. Quadratic Aerodynamic Drag**: `SimulationCanvas.jsx` applies linear damping ($-k\mathbf{v}$) rather than physical quadratic aerodynamic drag ($F_d = \frac{1}{2}\rho C_d A v^2$), and `physics.js` uses a simplified heuristic rather than integrating the exact Matter.js velocity vector.
+4. **Full Canvas Redraw**: Background elements (sky gradient, clouds, sun rays, swaying tree canopy) are redrawn every frame rather than cached on an offscreen static canvas layer.
+
+---
+
+## Local Setup (Under 3 Commands)
 
 ```bash
-# Clone the repository
-git clone https://github.com/sudarshandev-llm/newton-simulation-appletheory.git
-cd newton-simulation-appletheory
-
-# Install dependencies
+git clone https://github.com/sudarshandev-llm/newton-simulation-appletheory.git && cd newton-simulation-appletheory
 npm install
-
-# Start development server
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
 ```
 
----
-
-## 🎮 Usage
-
-### Quick Start
-
-1. Open the app in your browser (default: `http://localhost:5173`)
-2. Select a **planet** from the dropdown to set gravity
-3. Adjust **drop height** using the slider (1m - 50m)
-4. Toggle **air resistance** on/off for comparison
-5. Add **wind force** to see trajectory changes
-6. Click **"Drop Apple"** to start the simulation
-7. Watch real-time **velocity, acceleration, force & distance** in the data dashboard
-
-### Controls Reference
-
-| Control | Function |
-|---------|----------|
-| 🌍 Planet Selector | Choose gravity environment |
-| 📏 Height Slider | Set initial drop height |
-| 🌬️ Wind Slider | Apply horizontal wind force |
-| 🐌 Slow Motion | Toggle 0.1x speed mode |
-| 🔄 Air Resistance | Toggle drag force |
-| 📊 Data Dashboard | View live telemetry |
-| 🧪 Quiz Mode | Test your knowledge |
-| 🌓 Theme Toggle | Switch dark/light |
+Open `http://localhost:5173`.
 
 ---
 
-## 🧪 Physics Engine
+## Credits
 
-The simulation uses **Matter.js** for real-time physics calculations:
-
-```
-Planet Gravity Values:
-  🌙 Moon:   1.62 m/s²
-  🌍 Earth:  9.81 m/s²
-  🪐 Mars:   3.72 m/s²
-  🟤 Jupiter: 24.79 m/s²
-```
-
-**Formulas visualized:**
-- Gravitational Force: `F = G(m₁m₂)/r²`
-- Velocity: `v = v₀ + at`
-- Kinetic Energy: `KE = ½mv²`
-- Potential Energy: `PE = mgh`
-
----
-
-## 🏗️ Architecture
-
-```
-┌──────────────────────────────────────┐
-│           App.jsx                    │
-│   ┌──────────────────────────────┐   │
-│   │   LoadingScreen.jsx          │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   SimulationCanvas.jsx       │   │
-│   │   ┌────────────────────┐     │   │
-│   │   │  Matter.js Engine  │     │   │
-│   │   └────────────────────┘     │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   DataDashboard.jsx          │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   PlanetSelector.jsx         │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   FormulaCards.jsx           │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   QuizMode.jsx               │   │
-│   └──────────────────────────────┘   │
-│   ┌──────────────────────────────┐   │
-│   │   Footer.jsx                 │   │
-│   └──────────────────────────────┘   │
-└──────────────────────────────────────┘
-```
-
-### Tech Stack
-
-| Technology | Purpose |
-|------------|---------|
-| **React 18** | UI framework |
-| **Vite 6** | Build tool & dev server |
-| **Matter.js** | 2D physics engine |
-| **Framer Motion** | Animations & transitions |
-| **Tailwind CSS** | Utility-first styling |
-| **Recharts** | Data visualization |
-
----
-
-## 🧑‍💻 Contributing
-
-Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md).
-
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-See the [open issues](https://github.com/sudarshandev-llm/newton-simulation-appletheory/issues) for feature requests and bug reports.
-
----
-
-## 🗺️ Roadmap
-
-- [ ] **Mobile responsive** — Full touch support for tablets & phones
-- [ ] **More planets** — Venus, Saturn, Neptune gravity environments
-- [ ] **Multi-body simulation** — Drop multiple objects simultaneously
-- [ ] **Data export** — Download telemetry as CSV
-- [ ] **Custom gravity** — User-defined gravity values
-- [ ] **Visual graphs** — Velocity/acceleration over time charts
-- [ ] **i18n** — Multi-language support (Marathi, Hindi, etc.)
-
----
-
-## 📄 License
-
-Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
-
----
-
-## 🙏 Acknowledgements
-
-- [Matter.js](https://brm.io/matter-js/) — 2D physics engine
-- [React](https://reactjs.org/) — UI library
-- [Vite](https://vitejs.dev/) — Build tooling
-- [Tailwind CSS](https://tailwindcss.com/) — Styling
-- [Framer Motion](https://www.framer.com/motion/) — Animations
-- [Recharts](https://recharts.org/) — Charts
-
----
-
-<div align="center">
-  <sub>Built with ❤️ by <strong>Team Alum / Alumni AI</strong></sub>
-  <br/>
-  <sub>📧 sudarshan.deve@gmail.com</sub>
-</div>
+Built by **Sudarshan Sunil Hadmode** (Pune, India). See [ARCHITECTURE.md](ARCHITECTURE.md) for rendering and state-bridge design decisions.
