@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sudarshandev-llm.github.io/newton-simulation-appletheory/sitemap.xml
