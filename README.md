@@ -51,10 +51,6 @@ npm run build
 npm run preview
 ```
 
-## What I Learned
-
-_To be added by Sudarshan Hadmode._
-
 ## Credits
 
 Created by Sudarshan Hadmode.
